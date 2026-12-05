@@ -20,7 +20,6 @@ function isGlobalCategory(item: unknown): item is GlobalCategory {
   );
 }
 
-/** Supports `{ data: [...] }` or nested `{ data: { data: [...] } }`. */
 function extractGlobalCategories(json: unknown): GlobalCategory[] {
   if (!json || typeof json !== "object") return [];
   const root = json as Record<string, unknown>;
@@ -45,8 +44,7 @@ export async function fetchGlobalCategoriesClient(): Promise<GlobalCategory[]> {
     });
 
     if (!res.ok) {
-      const errBody = await res.text();
-      console.warn("[global-categories] HTTP", res.status, errBody.slice(0, 200));
+      console.warn("[global-categories] HTTP", res.status);
       return [];
     }
     const json: unknown = await res.json();
@@ -104,11 +102,14 @@ export async function fetchCentersSearchClient(
     if (params.global_category_slug) qs.set("global_category_slug", params.global_category_slug);
     if (params.rate) qs.set("rate", params.rate);
     
-    // ✅ FIX: Added defaults (page: 1, per_page: 20) to protect against infinite loading
     qs.set("page", (params.page ?? 1).toString());
-    qs.set("per_page", (params.per_page ?? 20).toString());
+    qs.set("per_page", (params.per_page ?? 15).toString());
 
     const url = `${API_ENDPOINTS.CENTERS}?${qs}`;
+
+    // ✅ FIX: Add a 15-second timeout so the UI doesn't spin forever if the backend hangs
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     const res = await fetch(url, {
       method: "GET",
@@ -118,8 +119,11 @@ export async function fetchCentersSearchClient(
         domain: API_CENTER_DOMAIN,
       },
       cache: "no-store",
+      signal: controller.signal,
     });
     
+    clearTimeout(timeoutId);
+
     if (!res.ok) {
       console.error("[centers-search] HTTP", res.status, res.statusText);
       throw new Error(`Failed to fetch centers: ${res.status}`);
@@ -127,14 +131,13 @@ export async function fetchCentersSearchClient(
 
     const json: CenterResponse | CenterListResponse = await res.json();
     
-    // ✅ Safely parse pagination based on Laravel's default structure
     const isPaginated = !Array.isArray(json.data) && json.data && "current_page" in json.data;
     
     let centers: CenterDetailData[] = [];
     let total = 0;
     let lastPage = 1;
     let currentPage = 1;
-    let perPage = 20;
+    let perPage = 15;
 
     if (isPaginated) {
       const paginatedData = json.data as any;
@@ -142,7 +145,7 @@ export async function fetchCentersSearchClient(
       total = paginatedData.total ?? 0;
       lastPage = paginatedData.last_page ?? 1;
       currentPage = paginatedData.current_page ?? 1;
-      perPage = paginatedData.per_page ?? 20;
+      perPage = paginatedData.per_page ?? 15;
     } else {
       centers = Array.isArray(json.data) ? json.data : (json.data as any).data || [];
       total = centers.length;
@@ -150,7 +153,7 @@ export async function fetchCentersSearchClient(
     
     if (!Array.isArray(centers)) {
       console.error("[centers-search] Unexpected response shape", json);
-      return { centers: [], total: 0, lastPage: 1, currentPage: 1, perPage: 20 };
+      return { centers: [], total: 0, lastPage: 1, currentPage: 1, perPage: 15 };
     }
 
     return {
@@ -161,8 +164,12 @@ export async function fetchCentersSearchClient(
       perPage
     };
 
-  } catch (error) {
-    console.error("[centers-search]", error);
+  } catch (error: any) {
+    if (error.name === 'AbortError') {
+        console.error("[centers-search] Request timed out after 15 seconds.");
+    } else {
+        console.error("[centers-search]", error);
+    }
     throw error; 
   }
 }

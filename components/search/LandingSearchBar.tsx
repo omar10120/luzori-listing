@@ -119,10 +119,10 @@ export default function LandingSearchBar({
   const loadCenters = useCallback(async () => {
     setCentersLoading(true);
     try {
-      // ✅ FIX: Use per_page: 15 to match your fast curl command
+      // ✅ FIX: per_page: 15 (matches your curl) and includeWorkers: false (prevents backend crash)
       const res = await fetchCentersSearchClient(
         { page: 1, per_page: 15 }, 
-        { includeWorkers: true } 
+        { includeWorkers: false } 
       );
       setCenters(res.centers || []);
       setCentersLoaded(true);
@@ -137,7 +137,6 @@ export default function LandingSearchBar({
     void loadCategories();
   }, [loadCategories]);
 
-  // Lazy-load centers (used for Venues + Professionals search) only when dialog opens.
   useEffect(() => {
     if (treatmentOpen && !centersLoaded && !centersLoading) {
       void loadCenters();
@@ -345,13 +344,11 @@ export default function LandingSearchBar({
   return (
     <div className={cn("relative z-[100] w-full", className)}>
       <div className={barWrapper}>
-        {/* Treatment — opens MUI dialog */}
         <div className="flex min-h-[52px] flex-1 flex-col justify-center px-2 py-1 sm:px-3">
           <Button
             variant="outlined"
             fullWidth
             startIcon={<Search size={18} className={`text-gray-400 ${locale == "ar" ? "ml-4" : ""}`} />}
-
             endIcon={
               selectedCategory ? (
                 <Box
@@ -393,7 +390,6 @@ export default function LandingSearchBar({
 
         <div className="hidden h-8 w-px shrink-0 self-center bg-gray-200 sm:block" />
 
-        {/* Time — slide dialog */}
         <div className="flex min-h-[52px] flex-1 flex-col justify-center px-2 py-1 sm:px-3">
           <Button
             variant="outlined"
@@ -421,7 +417,6 @@ export default function LandingSearchBar({
         </UiButton>
       </div>
 
-      {/* Treatment / categories dialog */}
       <Dialog
         open={treatmentOpen}
         onClose={() => setTreatmentOpen(false)}
@@ -622,7 +617,6 @@ export default function LandingSearchBar({
         </DialogActions>
       </Dialog>
 
-      {/* Time — slide-up dialog (calendar + presets) */}
       <Dialog
         open={timeOpen}
         onClose={() => setTimeOpen(false)}

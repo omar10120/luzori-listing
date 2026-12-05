@@ -34,6 +34,7 @@ import {
 } from "./apiEndpoints";
 import { Business, CenterRate, } from "./types";
 
+
 /**
  * Maps API center data to the application's Business interface.
  * Since the API response is missing some UI-specific fields (rating, location details),
@@ -43,10 +44,10 @@ const mapCenterToBusiness = (item: CenterResponse["data"][number]): Business => 
     return {
         id: item.id.toString(),
         name: item.name,
-        location: item.domain || "Local Area", // Fallback for domain
-        category: "Selfcare Service", // Default category since not in API
-        rating: item.avg_rating, // Fallback rating
-        reviewCount: item.reviews_count, // Fallback review count
+        location: item.domain || "Local Area", 
+        category: "Selfcare Service", 
+        rating: item.avg_rating, 
+        reviewCount: item.reviews_count, 
         image: (item.primary_images && item.primary_images.length > 0) ? item.primary_images[0] : item.logo || "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=600&h=400&fit=crop",
         isNew: item.rate === "new_to",
         isTrending: item.rate === "trending",
@@ -55,7 +56,11 @@ const mapCenterToBusiness = (item: CenterResponse["data"][number]): Business => 
 
 export const fetchCenters = async (rate: CenterRate): Promise<Business[]> => {
     try {
-        const response = await fetch(`${API_ENDPOINTS.CENTERS}?rate=${rate}&include=${API_ENDPOINTS.CENTER_LIST_INCLUDE}`, {
+        // ✅ PERFORMANCE FIX: Removed the heavy `include` list and added `per_page=15`.
+        // We only need basic data for the homepage cards, not all their services/packages/branches.
+        const url = `${API_ENDPOINTS.CENTERS}?rate=${rate}&per_page=15`;
+        
+        const response = await fetch(url, {
             method: "GET",
             headers: {
                 Accept: "application/json",
@@ -69,7 +74,6 @@ export const fetchCenters = async (rate: CenterRate): Promise<Business[]> => {
         }
 
         const json: CenterListResponse = await response.json();
-
 
         const centers = json.data?.data ?? [];
         if (!Array.isArray(centers)) {
@@ -319,10 +323,8 @@ export const loginWithProvider = async (provider: string, token: string): Promis
 
         return {
             success: true,
-            // the user provided example shows token in json.authorisation.token or json.data.token
-            // we will return the whole json payload properly
             message: json.message || "Logged in successfully",
-            data: json.data || json, // Try standard data wrapper, fallback to root json if Laravel does top-level
+            data: json.data || json,
         };
     } catch (error) {
         console.error("Social Login Error:", error);
@@ -635,7 +637,6 @@ export const toggleCenterFavorite = async (
             },
             body: JSON.stringify({ center_id: centerId }),
         });
-        // console.log("toggleCenterFavorite payload: ", + JSON.stringify({ center_id: centerId }) );
 
         const json = await response.json();
         if (!response.ok) {

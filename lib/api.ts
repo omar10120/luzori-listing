@@ -56,8 +56,7 @@ const mapCenterToBusiness = (item: CenterResponse["data"][number]): Business => 
 
 export const fetchCenters = async (rate: CenterRate): Promise<Business[]> => {
     try {
-        // ✅ PERFORMANCE FIX: Removed the heavy `include` list and added `per_page=15`.
-        // We only need basic data for the homepage cards, not all their services/packages/branches.
+       
         const url = `${API_ENDPOINTS.CENTERS}?rate=${rate}&per_page=15`;
         
         const response = await fetch(url, {
@@ -74,10 +73,9 @@ export const fetchCenters = async (rate: CenterRate): Promise<Business[]> => {
         }
 
         const json: CenterListResponse = await response.json();
-
         const centers = json.data?.data ?? [];
+        
         if (!Array.isArray(centers)) {
-            console.error("API Error: data.data is not an array", json);
             return [];
         }
 

@@ -121,7 +121,7 @@ export default function LandingSearchBar({
     try {
       // ✅ FIX: Add pagination to prevent infinite loading on large databases
       const res = await fetchCentersSearchClient(
-        { page: 1, per_page: 2 }, // Only load the first 50 centers
+        { page: 1, per_page: 20 }, // Only load the first 50 centers
         { includeWorkers: true }
       );
       

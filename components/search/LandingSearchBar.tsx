@@ -119,13 +119,11 @@ export default function LandingSearchBar({
   const loadCenters = useCallback(async () => {
     setCentersLoading(true);
     try {
-      // ✅ FIX: Add pagination to prevent infinite loading on large databases
+      // ✅ FIX: Use per_page: 15 to match your fast curl command
       const res = await fetchCentersSearchClient(
-        { page: 1, per_page: 20 }, // Only load the first 50 centers
-        { includeWorkers: true }
+        { page: 1, per_page: 15 }, 
+        { includeWorkers: true } 
       );
-      
-      // ✅ FIX: Correctly extract the centers array from CentersSearchResponse
       setCenters(res.centers || []);
       setCentersLoaded(true);
     } catch (error) {

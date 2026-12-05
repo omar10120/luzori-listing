@@ -83,15 +83,8 @@ export async function fetchCentersSearchClient(
   try {
     const qs = new URLSearchParams();
     
-    const includeList = [
-      "global_categories",
-      "branches",
-      "categories",
-      "services",
-      "packages",
-      "about_us",
-      "vacations"
-    ];
+    // ✅ FIX: Use the exact list from API_ENDPOINTS
+    const includeList = [API_ENDPOINTS.CENTER_LIST_INCLUDE];
     if (options.includeWorkers) {
       includeList.push("workers");
     }
@@ -107,7 +100,7 @@ export async function fetchCentersSearchClient(
 
     const url = `${API_ENDPOINTS.CENTERS}?${qs}`;
 
-    // ✅ FIX: Add a 15-second timeout so the UI doesn't spin forever if the backend hangs
+    // ✅ FIX: Add a 15-second timeout to prevent infinite loading
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
 

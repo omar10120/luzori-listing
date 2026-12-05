@@ -70,7 +70,6 @@ export type CentersSearchParams = {
   per_page?: number;
 };
 
-// ✅ New interface to return both centers and pagination data
 export interface CentersSearchResponse {
   centers: CenterDetailData[];
   total: number;
@@ -86,7 +85,6 @@ export async function fetchCentersSearchClient(
   try {
     const qs = new URLSearchParams();
     
-    // Add 'workers' to the include list if requested
     const includeList = [
       "global_categories",
       "branches",
@@ -106,11 +104,11 @@ export async function fetchCentersSearchClient(
     if (params.global_category_slug) qs.set("global_category_slug", params.global_category_slug);
     if (params.rate) qs.set("rate", params.rate);
     
-    // ✅ Append pagination params
-    if (params.page) qs.set("page", params.page.toString());
-    if (params.per_page) qs.set("per_page", params.per_page.toString());
+    // ✅ FIX: Added defaults (page: 1, per_page: 20) to protect against infinite loading
+    qs.set("page", (params.page ?? 1).toString());
+    qs.set("per_page", (params.per_page ?? 20).toString());
 
-    const url = qs.toString() ? `${API_ENDPOINTS.CENTERS}?${qs}` : API_ENDPOINTS.CENTERS;
+    const url = `${API_ENDPOINTS.CENTERS}?${qs}`;
 
     const res = await fetch(url, {
       method: "GET",
@@ -146,7 +144,6 @@ export async function fetchCentersSearchClient(
       currentPage = paginatedData.current_page ?? 1;
       perPage = paginatedData.per_page ?? 20;
     } else {
-      // Fallback for non-paginated responses (like single center details)
       centers = Array.isArray(json.data) ? json.data : (json.data as any).data || [];
       total = centers.length;
     }
@@ -166,6 +163,6 @@ export async function fetchCentersSearchClient(
 
   } catch (error) {
     console.error("[centers-search]", error);
-    throw error; // Throw so the frontend can catch it and show an error state
+    throw error; 
   }
 }

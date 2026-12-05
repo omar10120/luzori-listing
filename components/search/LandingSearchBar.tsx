@@ -119,11 +119,17 @@ export default function LandingSearchBar({
   const loadCenters = useCallback(async () => {
     setCentersLoading(true);
     try {
-      const res = await fetchCentersSearchClient({}, { includeWorkers: true });
-      // ✅ FIX: Extract the centers array from the new response object
-      const centersArray = Array.isArray(res) ? res : (res?.centers || []);
-      setCenters(centersArray);
+      // ✅ FIX: Add pagination to prevent infinite loading on large databases
+      const res = await fetchCentersSearchClient(
+        { page: 1, per_page: 50 }, // Only load the first 50 centers
+        { includeWorkers: true }
+      );
+      
+      // ✅ FIX: Correctly extract the centers array from CentersSearchResponse
+      setCenters(res.centers || []);
       setCentersLoaded(true);
+    } catch (error) {
+      console.error("Failed to load centers:", error);
     } finally {
       setCentersLoading(false);
     }
